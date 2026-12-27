@@ -10,11 +10,11 @@ By 26 December the AI had read every book: 586 lessons instead of about 190. The
 
 | | Before, on the live site | After, same AI and same library |
 |---|---|---|
-| `strong_ps`, three and two runs | 0.79, 0.94, 0.92; 3 to 4 notes, up to 2 of them important; the ending criticised every time | 0.96, 0.94; 2 notes, none important; "ready" and "nearly ready", nothing about how it ends |
+| `strong_ps`, three runs each, the last one after the change on the live site | 0.79, 0.94, 0.92; 3 to 4 notes, up to 2 of them important; the ending criticised every time | 0.96, 0.94, 0.92; 2 notes each, none important; "ready" once and "nearly ready" twice, nothing about how it ends |
 | `unconventional_structure` | 0.94, 0.94 | 0.94 |
 | Four weak or mixed drafts and one incomplete answer | 0.98 to 1.00 | 0.96 to 1.00, and one with 0.88, whose strongest sentence wasn't among the strengths this time (that part reads no lessons). As many important notes as before, but for the draft whose only planted fault is its grammar: 1 instead of 4 |
 
-These are one to three runs for each essay: enough to see that the false criticism is gone, too few to call the rest better or worse.
+Two more were run on the live site after the change, `supp_strong` (no note at all, "nothing in it has to change") and `grammar_weak_ideas` (one important note, two optional ones); the three took 7 to 10 seconds. These are one to three runs for each essay: enough to see that the false criticism is gone, too few to call the rest better or worse.
 
 **A correction to the score.** A review without a single note got 0 for "actionability", also when the essay is one that needs none. It no longer counts there. Of the 155 reviews stored so far this changes one, from this very day.
 
