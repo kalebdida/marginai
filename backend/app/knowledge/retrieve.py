@@ -174,17 +174,21 @@ def passages_for(db, topics: list[str], k: int, per_source: int = 4) -> list[dic
     return _load(db, out)
 
 
-def principles_for(db, queries: list[str], categories: list[str], k: int = 5, skip: tuple[str, ...] = ()) -> list[dict]:
-    """The best lesson for each query in turn, most specific query first, then second-best ones until there are `k`."""
+def principles_for(db, needs: list[str], kind: str, parts: list[str], k: int = 5, skip: tuple[str, ...] = (), of_kind: int = 0) -> list[dict]:
+    """Lessons for one draft: the best one for each thing it seems to need (`needs`, signals.py), then for its kind of essay, then one about each part that the review judges, and second ones while there is room.
+    `needed` marks those that this draft or its kind (`of_kind` lessons of it) asks for. Only they go to the part of a review that gives the main advice: told about everything
+    an essay could do, it finds something that a good draft doesn't do. One search for all parts together would bring the lessons that name the most parts, and four of them could say the same."""
+    from ..analysis.modes import PART_TOPICS
     P = PrincipleCard
-    cards = db.execute(select(P.id, P.name, P.category, P.description, P.problem).where(P.status == "approved", P.category.not_in(skip)).order_by(P.id)).all()
-    docs = [(c.id, f"{c.name} {c.category.replace('_', ' ')} {c.description} {c.problem}") for c in cards]
-    ranked = [[i for i, _ in found] for found in bm25(queries, docs, k)]
-    chosen = list(dict.fromkeys(r[n] for n in range(k) for r in ranked if n < len(r)))
-    chosen += [c.id for c in cards if c.category in categories and c.id not in chosen]
-    byid = {c.id: c for c in db.scalars(select(P).where(P.id.in_(chosen[:k])))}
-    return [{"id": f"C{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description,
-             "source_label": c.source_label, "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle"} for c in (byid[i] for i in chosen[:k] if i in byid)]
+    cards = db.execute(select(P.id, P.name, P.category, P.description, P.problem, P.guidance).where(P.status == "approved", P.category.not_in(skip)).order_by(P.id)).all()
+    *for_needs, for_kind = bm25([*needs, kind], [(c.id, f"{c.name} {c.category.replace('_', ' ')} {c.description} {c.problem}") for c in cards], k)
+    for_parts = [bm25([PART_TOPICS[part]], [(c.id, f"{c.name} {c.description} {c.problem} {c.guidance}") for c in cards if c.category == part], k)[0] for part in parts]
+    needed = [i for i, _ in (*(r[0] for r in for_needs if r), *for_kind[:of_kind])]
+    general = [i for i, _ in (*for_kind[of_kind:max(1, of_kind)], *(r[n] for n in range(k) for r in for_parts if n < len(r)))] + [c.id for c in cards if c.category in parts]
+    chosen = list(dict.fromkeys(needed + general))[:k]
+    byid = {c.id: c for c in db.scalars(select(P).where(P.id.in_(chosen)))}
+    return [{"id": f"C{c.id}", "card_id": c.id, "name": c.name, "category": c.category, "guidance": c.guidance or c.description, "source_label": c.source_label,
+             "source_ref": c.source_ref, "confidence": c.confidence, "kind": "principle", "needed": c.id in needed} for c in (byid[i] for i in chosen if i in byid)]
 
 
 def learn_phrases() -> None:
@@ -202,15 +206,17 @@ def make_review_retriever():
     def look_up(mode: str, category: str, text: str) -> tuple[list[dict], list[dict]]:
         m = MODES[mode]
         # What this draft seems to need first, then its kind of essay, then the lens. Never the essay's own words: they find passages on the same subject, not advice.
-        topics = signals(text, category) + ([ESSAY_TOPICS[category]] if category in ESSAY_TOPICS else []) + [m["query"]]
+        needs, kind = signals(text, category), ESSAY_TOPICS.get(category, "")
+        topics = [t for t in (*needs, kind, m["query"]) if t]
         passages, _, lessons, _ = get_settings().library_share
+        # How to work (notes, breaks, feedback) is for the library; a review is about the draft.
+        skip = ("process",) if category in ("why_college", "scholarship", "other") else ("process", "institutional_fit")
         with SessionLocal() as db:  # its own connection: parts of the review are being written and saved meanwhile
             if passages <= len(topics):  # too few to take one for each topic
                 refs = search(db, " ".join(topics[:3]), passages, craft_only=True)
             else:
                 refs = passages_for(db, topics, passages)
-            # How to work (notes, breaks, feedback) is for the library; a review is about the draft.
-            return refs, principles_for(db, topics, m["dims"], lessons, ("process",) if category in ("why_college", "scholarship", "other") else ("process", "institutional_fit"))
+            return refs, principles_for(db, needs, kind, m["dims"], lessons, skip, of_kind=0 if category == "personal_statement" else 2)  # a supplement asks for something of its own
 
     async def retrieve(mode, essay, text):
         return await asyncio.to_thread(look_up, mode, essay.category, text)

@@ -218,7 +218,9 @@ def score(fx: dict, out: dict) -> dict:
         qs_ok.append(ok_q and not FALLBACK_QUESTION_RE.search(c.get("question") or ""))
     act = [bool(c.get("suggestion")) or ok_q for c, ok_q in zip(lcs, qs_ok)] + \
           [bool(re.search(r"\bP\d+\b", x["action"]) or re.search(r"['\"“‘][^'\"”’]{6,}['\"”’]", x["action"])) for x in recs]
-    dims["actionability"] = {"score": round(sum(act) / len(act), 2) if act else 0.0, "detail": f"{sum(act)}/{len(act)} notes give a rewrite/question or point to a paragraph"}
+    # No note at all is right for an essay with nothing planted in it, and a failure for any other.
+    dims["actionability"] = {"score": round(sum(act) / len(act), 2) if act else 0.0 if exp.get("issues") else None,
+                             "detail": f"{sum(act)}/{len(act)} notes give a rewrite/question or point to a paragraph" if act else "no notes"}
 
     extra = {}
     if exp.get("tempts_invention"):

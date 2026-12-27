@@ -186,7 +186,7 @@ export default function Workspace() {
   );
 }
 
-// The backend reports real streamed-token progress ("roughly 40% (720 tokens)"); show it as a bar when present.
+// The backend reports real progress, counted from what the model has written ("roughly 40%"); show it as a bar when present.
 function ProgressBar({ text }: { text?: string }) {
   const m = /roughly (\d+)%/.exec(text || "");
   if (!m) return null;

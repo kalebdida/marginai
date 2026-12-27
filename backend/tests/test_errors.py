@@ -173,7 +173,7 @@ def test_progress_reports_tokens_share_and_time_left(monkeypatch):
     text = "My grandmother measures rice with the first knuckle of her finger.\n\nThen I tested it with forty-two pots of rice and learned the rule was local to her pot, not universal."
     asyncio.run(run_review(essay=essay, text=text, mode="line_by_line", model="fake:1", progress=progress))
     writing = [m for m in seen if m.startswith("Writing the report")]
-    assert len(writing) == 3 and "(200 tokens)" in writing[-1] and "left" in writing[-1]
+    assert len(writing) == 3 and "left" in writing[-1] and "token" not in " ".join(writing)
     assert expected_output_tokens(MODES["comprehensive"]) > expected_output_tokens(MODES["opening_ending"])
 
 

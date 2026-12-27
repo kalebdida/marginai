@@ -8,7 +8,7 @@ from app.analysis.engine import grounded_memory
 from app.analysis.schema import ollama_schema
 from app.analysis.signals import glance, other_colleges, signals
 from app.db import SessionLocal
-from app.knowledge.retrieve import principles_for
+from app.knowledge.retrieve import make_review_retriever
 from app.models import PrincipleCard
 from app.seed.principles import CARDS
 
@@ -26,8 +26,8 @@ def lessons(client):
         names = [c["name"] for c in CARDS]
         db.query(PrincipleCard).filter(PrincipleCard.name.not_in(names), PrincipleCard.status == "approved").update({"status": "archived"})
         db.commit()
-        yield lambda text, category, mode="comprehensive": [c["name"] for c in principles_for(
-            db, signals(text, category) + [ESSAY_TOPICS[category], MODES[mode]["query"]], MODES[mode]["dims"], 5, () if category == "why_college" else ("institutional_fit",))]
+        look_up = make_review_retriever().__closure__[0].cell_contents
+        yield lambda text, category, mode="comprehensive": [c["name"] for c in look_up(mode, category, text)[1]]
 
 
 def test_a_draft_gets_lessons_about_its_own_problems(lessons):
@@ -99,14 +99,13 @@ def test_the_review_page_gets_the_first_look_at_once(client, monkeypatch):
 
 
 def test_ways_of_working_are_for_the_library_not_for_a_review(client):
-    from app.knowledge.retrieve import make_review_retriever
     with SessionLocal() as db:
-        ids = [c.id for c in (PrincipleCard(name="Sleep on the opening and the ending", category="process", description="opening ending reflection voice", guidance="Wait a day.", status="approved"),
-                              PrincipleCard(name="Weigh the opening and the ending", category="structure", description="opening ending reflection voice", guidance="Compare them.", status="approved"))
+        ids = [c.id for c in (PrincipleCard(name="Sleep on the borrowed opening", category="process", description="opening first sentence borrowed quotation definition set-up late start", guidance="Wait a day.", status="approved"),
+                              PrincipleCard(name="Weigh the borrowed opening", category="structure", description="opening first sentence borrowed quotation definition set-up late start", guidance="Compare them.", status="approved"))
                if db.add(c) or db.commit() or True]
         look_up = make_review_retriever().__closure__[0].cell_contents
         names = [c["name"] for c in look_up("comprehensive", "personal_statement", BORROWED)[1]]
-        assert "Weigh the opening and the ending" in names and "Sleep on the opening and the ending" not in names
+        assert "Weigh the borrowed opening" in names and "Sleep on the borrowed opening" not in names
         db.query(PrincipleCard).filter(PrincipleCard.id.in_(ids)).delete()
         db.commit()
 
@@ -116,3 +115,44 @@ def test_a_long_lesson_ends_with_a_whole_sentence():
     assert _whole("One two. Three four? Five six seven", 22) == "One two. Three four?"
     assert _whole("One two. Three four?", 400) == "One two. Three four?"
     assert _whole("no end anywhere here", 6) == "no end"
+
+
+@pytest.mark.parametrize("text, topic, lesson", [
+    ("We volunteered at the food pantry on Mill Road. The volunteers wore green aprons. I sorted cans and thought about lunch.", "service", "People you helped are not props"),
+    ("My father was laid off in May. He was unemployed for a year. That winter my aunt died. I think about the kitchen table, where we counted coins.", "hardship", "Show agency, not just circumstance"),
+    ("I tore my ACL in the final game. My coach drove me home. My teammates signed the cast. I wanted to know who would play.", "sports", "Skip the lesson everyone expects")])
+def test_a_draft_gets_the_lesson_for_what_it_is_about(lessons, text, topic, lesson):
+    assert [s for s in signals(text, "personal_statement") if s.startswith(topic) or topic in s] and lesson in lessons(text, "personal_statement")
+
+
+def test_one_word_does_not_make_a_subject():
+    assert signals("My uncle wore a baseball cap. He once volunteered to fix the bus. I think he liked the noise. He died before I could ask.") == []
+
+
+def test_only_lessons_that_a_draft_asks_for_go_into_the_main_advice(client, lessons):
+    from types import SimpleNamespace
+
+    from app.analysis.prompts import build_part, from_library
+    from app.analysis.schema import part_schemas
+    from app.analysis.text_stats import analyze
+    look_up, mode = make_review_retriever().__closure__[0].cell_contents, "comprehensive"
+
+    def told(job, text, category="personal_statement"):
+        essay = SimpleNamespace(category=category, essay_type="personal_statement", word_limit=650, institution="", prompt="", intended_major="", context="", research_notes="")
+        refs, principles = from_library(job, *look_up(mode, category, text))
+        system, user = build_part(job, part_schemas(mode, MODES[mode], False, bool(refs or principles))[job], mode=mode, essay=essay, text=text, stats=analyze(text, 650), refs=refs, principles=principles)
+        return system, re.findall(r"PRINCIPLE: (.+?) — ", user)
+    assert told("changes", QUIET)[1] == [] and "checklist" not in told("changes", QUIET)[0]  # a quiet draft is not measured against everything an essay could do
+    system, given = told("changes", BORROWED)
+    assert given == ["Start where something is already happening", "Return to something instead of announcing the lesson", "A claim about yourself needs proof beside it"]
+    assert "not a checklist" in system
+    system, given = told("judge", QUIET)
+    assert len(given) == 5 and "not a checklist" in system and "source_ids" not in system
+    assert told("changes", QUIET, "community")[1][0] == "In a community essay, say what you did there"
+
+
+def test_an_essay_of_no_particular_kind_is_looked_up_like_any_other(client, lessons):
+    look_up = make_review_retriever().__closure__[0].cell_contents
+    for mode in MODES:
+        got = look_up(mode, "other", QUIET)[1]
+        assert got and not [x["name"] for x in got if x["needed"]], mode

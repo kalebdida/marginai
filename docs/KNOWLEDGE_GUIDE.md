@@ -74,7 +74,7 @@ Choose the book on the shelf and press **Remove**. That deletes the file, its pa
 **Writing Academy** (Admin → Academy content): change every part of a lesson, with a look at how students see it, hide one, write your own, or go back to MARGIN's version. A lesson you have changed is never overwritten by an update.
 
 ## How retrieval uses your content
-For each review, MARGIN builds a focused query from the review mode, the essay category and the essay's opening. It retrieves the top four passages with combined meaning and keyword search, plus up to four approved Principle Cards, and passes only those to the model, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
+For each review, MARGIN looks up what the draft seems to need (a borrowed opening, a lesson that is announced), what it is about (loss, volunteering, a trip, sport), its kind of essay, and the parts the review judges. It asks in its own words and never with the essay's. The best passages (10 for a hosted model, 2 on a CPU) and the best approved Principle Cards (10 or 5) go to the model, and only those, labelled `S1…` (sources) and `C…` (Principle Cards, so they can't be confused with the `[P#]` paragraph labels). The model may cite them only by id, and invalid ids are stripped. The whole knowledge base is never sent.
 
 ## Before and after adding resources: measure it
 Adding resources should make reviews better, but it is still worth checking. The evaluation suite can run with and without retrieval on the same eight fictional essays:

@@ -34,6 +34,7 @@ REPORT = {
     "analyses": {d: {"assessment": "P1 opens on a concrete gesture.", "score": 3} for d in MODES["comprehensive"]["dims"]},
 }
 ESSAY = SimpleNamespace(category="personal_statement", essay_type="personal_statement", word_limit=650, institution="", prompt="", intended_major="", context="", research_notes="")
+LESSON = {"id": "C1", "card_id": 1, "name": "Let one object carry it", "category": "specificity", "guidance": "Stay with one thing.", "source_label": "MARGIN", "source_ref": "", "confidence": 0.9, "kind": "principle", "needed": True}
 
 
 def test_finished_part_never_includes_a_half_written_note():
@@ -576,7 +577,7 @@ def test_the_instructions_name_every_field_in_the_order_of_the_form():
 def test_every_part_is_told_the_fields_of_its_form_in_order(library):
     for mode, m in MODES.items():
         for job, shape in part_schemas(mode, m, include_prompt=mode == "prompt_compliance", has_sources=library).items():
-            system, _ = build_part(job, shape, mode=mode, essay=ESSAY, text=TEXT, stats=analyze(TEXT), refs=[], principles=[])
+            system, _ = build_part(job, shape, mode=mode, essay=ESSAY, text=TEXT, stats=analyze(TEXT), refs=[], principles=[LESSON] if library else [])
             assert ("source_ids" in system) == (library and job == "changes")  # a form without it, and a prompt that asks for it, made the model write it into the advice
             told = {k: v for k, v in re.findall(r"^- (\w+): (.*)$", system, re.M)}
             assert list(told) == list(shape["properties"]), (mode, job)

@@ -16,7 +16,7 @@ from ..llm.registry import get_provider
 from .grounding import _stem, content_words, copied_run, plain_words
 from .live import SHOWN, LiveNotes
 from .modes import MODES, SCORE_RUBRIC
-from .prompts import about_errors, build_part, build_prompts
+from .prompts import about_errors, build_part, build_prompts, from_library
 from .schema import FROM_LIBRARY, KINDS, NEEDED, PART_NAMES, ReviewReport, ollama_schema, part_schemas, together, whole_person
 from .signals import other_colleges
 from .text_stats import analyze, locate_quote, paragraphs, unwrap
@@ -592,7 +592,7 @@ def expected_output_tokens(mode: dict) -> int:
 
 
 def _progress_reporter(progress, mode: dict):
-    """Turn streamed-token counts into an honest progress line: tokens written, approximate share, time left."""
+    """Turn streamed-token counts into an honest progress line: approximate share, time left. The pages read both from it."""
     est = expected_output_tokens(mode)
     t0, written, shown = time.monotonic(), {}, -5
 
@@ -608,7 +608,7 @@ def _progress_reporter(progress, mode: dict):
         left = max(0, (est - n) / rate) if rate else None
         eta = "" if left is None or n < 80 else (", under a minute left" if left < 60 else f", about {round(left / 60)} min left")
         prefix = "Retrying: writing the report" if attempt else "Writing the report"
-        await progress(f"{prefix}, roughly {pct}% ({n} tokens){eta}")
+        await progress(f"{prefix}, roughly {pct}%{eta}")
     return report
 
 
@@ -1013,8 +1013,9 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
 
     async def write_part(job: str) -> dict:
         lib = await asyncio.shield(library) if job in FROM_LIBRARY else NOTHING_FOUND  # the others can begin at once
-        shape = part_schemas(mode, m, include_prompt, bool(lib.allowed))[job]
-        ask = build_part(job, shape, mode=mode, essay=essay, text=text, stats=stats, refs=lib.refs, principles=lib.principles, wants=wants)
+        refs, principles = from_library(job, lib.refs, lib.principles)
+        shape = part_schemas(mode, m, include_prompt, bool(refs or principles))[job]
+        ask = build_part(job, shape, mode=mode, essay=essay, text=text, stats=stats, refs=refs, principles=principles, wants=wants)
         try:
             return await write(*ask, shape, job, {"num_predict": 2 * expected_output_tokens(m)})
         except (ReviewError, LLMUnavailable):
@@ -1062,7 +1063,8 @@ async def run_review(*, essay, text: str, mode: str, model: str, retrieve=None, 
     for name in other_colleges(text, essay.institution or ""):
         result.setdefault("needs_verification", []).append(f"Your essay mentions {name}, but it is set up for {essay.institution}. Check that you meant to name {name} here.")
     return {"result": result, "stats": stats, "validation": vstats,
-            "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in lib.refs] + lib.principles,
+            "sources": [{k: r[k] for k in r if k != "text"} | {"excerpt": r["text"][:300]} for r in lib.refs]
+                       + [{k: p[k] for k in p if k != "needed"} for p in lib.principles],  # why a lesson was picked is a guess about the draft (signals.py), not a finding
             "model": calls[-1][1].model, "prompt_tokens": sum(c.prompt_tokens or 0 for _, c in calls), "output_tokens": sum(c.output_tokens or 0 for _, c in calls),
             "duration_ms": timings["writing_ms"]}
 

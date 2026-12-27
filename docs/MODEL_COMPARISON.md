@@ -1,5 +1,23 @@
 # Model comparison
 
+## December 27: the whole library, and what it did to good essays
+
+By 26 December the AI had read every book: 586 lessons instead of about 190. The same eight essays through the live site again scored 0.96, as on 23 December (0.95). The average hid a problem that showed when the reviews were read by eye. The strongest essay, `strong_ps`, was told three times out of three that its ending "doesn't quite circle back". Nothing is wrong with that ending.
+
+**Why.** Everything that a review looks at (opening, story, reflection, ending and so on) was looked up as one bag of words. The lessons that name the most parts won, so nearly every essay was read beside the same ten, and four of them said to end where you began. A model that is told so finds that a good ending doesn't do it.
+
+**What changed.** The part of a review that writes the main advice now gets only the lessons for what this draft shows or is about, which for a strong essay can be none, and the passages from the books. The part that scores gets one lesson about each thing it scores. Both are told that a lesson is a tool, not a checklist.
+
+| | Before, on the live site | After, same AI and same library |
+|---|---|---|
+| `strong_ps`, three and two runs | 0.79, 0.94, 0.92; 3 to 4 notes, up to 2 of them important; the ending criticised every time | 0.96, 0.94; 2 notes, none important; "ready" and "nearly ready", nothing about how it ends |
+| `unconventional_structure` | 0.94, 0.94 | 0.94 |
+| Four weak or mixed drafts and one incomplete answer | 0.98 to 1.00 | 0.96 to 1.00, and one with 0.88, whose strongest sentence wasn't among the strengths this time (that part reads no lessons). As many important notes as before, but for the draft whose only planted fault is its grammar: 1 instead of 4 |
+
+These are one to three runs for each essay: enough to see that the false criticism is gone, too few to call the rest better or worse.
+
+**A correction to the score.** A review without a single note got 0 for "actionability", also when the essay is one that needs none. It no longer counts there. Of the 155 reviews stored so far this changes one, from this very day.
+
 ## December 23: hosted, a review in five parts
 
 The same eight fictional essays through the live site, with the whole library, one run. The answer key was corrected first, and the older results were scored again with it, so the columns compare like with like.

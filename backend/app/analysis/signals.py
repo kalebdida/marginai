@@ -26,13 +26,27 @@ BROCHURE = "college praise brochure ranking reputation could describe any colleg
 SOMEONE_ELSE = "another person relative coach becomes the main character"
 RESUME = "list of achievements titles awards resume"
 NO_THINKING = "events narrated without thinking reflection meaning"
-PHRASES = [BROCHURE, SOMEONE_ELSE, RESUME, NO_THINKING, *(topic for *_, topic in SIGNS)]
+# What an essay is about, by words that are rare in others: how many of them it takes, and what to look up. Each of these subjects has a way of going wrong that is all its own.
+SUBJECTS = [
+    (3, re.compile(r"\b(?:died|dying|death|funeral|grief|grieving|passed away|cancer|tumou?r|chemo\w*|diagnos(?:ed|is)|surger(?:y|ies)|divorc\w+|depression|anxiety|disorder|disabilit(?:y|ies)|"
+                   r"homeless\w*|evict\w+|refugees?|overdose|addict\w*|bankrupt\w*|unemploy\w+|laid off)\b", re.I), "hardship obstacle circumstance agency self-pity"),
+    (3, re.compile(r"\b(?:volunteer\w*|(?:mission|service) trip|community service|orphan\w*|food (?:bank|pantry)|soup kitchen|(?:homeless|animal|women's) shelter|fund-?rais\w+|donat\w+|"
+                   r"non-?profit|charit\w+|underprivileged|less fortunate)\b", re.I), "people you helped service essays savior"),
+    (3, re.compile(r"\b(?:travel(?:l?ed|l?ing|s)?|trips?|abroad|overseas|airport|flight|tourists?|passport|exchange (?:year|student|program)|foreign (?:country|land)|(?:my|our) hotel|backpack(?:ing|ed))\b", re.I),
+     "travel trip abroad cliché formula"),
+    (4, re.compile(r"\b(?:coach\w*|teammates?|championships?|tournaments?|playoffs?|varsity|locker room|scoreboard|half-?time|sprint\w*|torn|ACL|injur(?:y|ed|ies)|opponents?|"
+                   r"(?:soccer|football|basketball|baseball(?! cap)|softball|volleyball|tennis|hockey|lacrosse|wrestling|swimming|track|rowing|cross[- ]country) ?(?:team|game|match|season|practice|meet)?|"
+                   r"(?:big|final|first|last) (?:game|race|match|meet))\b", re.I), "sports game injury win lesson everyone expects"),
+    (3, re.compile(r"\b(?:politic\w+|elections?|democrats?|republicans?|liberals?|conservatives?|abortion|gun (?:control|violence|laws?)|climate change|racis[mt]|sexis[mt]|inequalit(?:y|ies)|"
+                   r"social justice|world peace|capitalism|genocide|protest(?:s|ers?|ing)?|activis[mt]s?)\b", re.I), "political religious national issues"),
+]
+PHRASES = [BROCHURE, SOMEONE_ELSE, RESUME, NO_THINKING, *(topic for *_, topic in SIGNS), *(topic for *_, topic in SUBJECTS)]
 PRAISE = re.compile(r"prestig|world[- ]class|renowned|top[- ]ranked|\brank|beautiful campus|diverse (?:student|community|body)|small class|great professors|excellent (?:faculty|professors|education)|"
                     r"amazing (?:school|campus|opportunit)|best (?:school|college|university|universities)", re.I)
 
 
 def signals(text: str, category: str = "") -> list[str]:
-    """Search phrases for the lessons this draft seems to need, at most three, strongest first."""
+    """Search phrases for the lessons this draft seems to need, at most four: first for what may be wrong with it, then for what it is about."""
     sents, paras = [s["text"] for s in sentences(text)], [p["text"] for p in paragraphs(text)]
     if len(sents) < 3:
         return []
@@ -47,7 +61,7 @@ def signals(text: str, category: str = "") -> list[str]:
     out += [topic for part, sign, topic in SIGNS if sign.search(where[part])]
     if category in ("", "personal_statement", "community", "activity", "diversity") and sum(bool(THINKING.search(s)) for s in sents) < 0.08 * len(sents):
         out.append(NO_THINKING)
-    return out[:3]
+    return (out[:3] + [topic for least, words, topic in SUBJECTS if len(words.findall(text)) >= least])[:4]
 
 
 COLLEGE = re.compile(r"\b(?:University of(?: [A-Z][\w'\u2019-]+)+|(?:St\. )?(?:[A-Z][\w&'\u2019-]+ ){1,3}(?:University|College|Institute of Technology))\b")

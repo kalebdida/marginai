@@ -104,6 +104,23 @@ MODES = {
     },
 }
 
+# What to look for among the lessons about each part (knowledge/retrieve.py), so that a review reads one about every part it judges.
+PART_TOPICS = {
+    "opening": "begin the essay: first sentence, first scene, what draws the reader in",
+    "narrative": "tell it as a story: a scene, one moment, tension, what changes",
+    "specificity": "concrete details that only this writer could give, instead of general claims",
+    "reflection": "what the writer thinks about what happened, and how that changed",
+    "authenticity": "sound like yourself: honest, believable, no borrowed phrases",
+    "character": "show who you are through what you do and decide",
+    "voice": "a natural voice and tone, in your own words",
+    "structure": "the order of paragraphs, and the job each one has",
+    "ending": "end the essay: last paragraph, last line, no summary or moral",
+    "technical": "sentence rhythm, word choice and grammar",
+    "prompt_fulfillment": "answer every part of the prompt",
+    "institutional_fit": "why this college fits you, and what you would bring",
+    "concision": "cut words and sentences that carry nothing",
+}
+
 # Words that find the lessons for each kind of essay (knowledge/retrieve.py).
 ESSAY_TOPICS = {
     "why_college": "why this college institutional fit programs contribute campus",

@@ -19,7 +19,7 @@ A review is written as five parts at the same time ([ARCHITECTURE.md](ARCHITECTU
 
 Limits: `MARGIN_AI_MONTHLY_BUDGET_USD` (5) and `MARGIN_AI_DAILY_BUDGET_USD`. For another service or model: `MARGIN_HOSTED_URL`, `MARGIN_HOSTED_NAME`, `MARGIN_HOSTED_MODEL`, `MARGIN_HOSTED_EMBEDDING_MODEL`, `MARGIN_HOSTED_PRICE_IN`, `MARGIN_HOSTED_PRICE_OUT` (US dollars per million tokens). Setup: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-A hosted review reads up to 10 full passages and 12 lessons from the library, against 2 short passages and 5 lessons on a CPU, where reading more would add minutes. Eight reviews run at the same time.
+A hosted review reads up to 10 full passages and 10 lessons from the library, against 2 short passages and 5 lessons on a CPU, where reading more would add minutes. Eight reviews run at the same time.
 
 Measured at Cloudflare on December 22: about 10 seconds for a review, 41 to 48 tokens a second for each part, and a better score than any local model ([MODEL_COMPARISON.md](MODEL_COMPARISON.md)). DeepInfra has not been tried.
 
